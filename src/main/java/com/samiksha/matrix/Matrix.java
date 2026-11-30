@@ -1,6 +1,8 @@
 package com.samiksha.matrix;
 
 import java.util.Arrays;
+import java.util.function.DoubleBinaryOperator;
+import java.util.function.DoubleUnaryOperator;
 
 /** An immutable, dense matrix of doubles. */
 public final class Matrix {
@@ -74,34 +76,16 @@ public final class Matrix {
 
     public Matrix add(Matrix other) {
         requireSameShape(other, "add");
-        double[][] result = new double[rows][cols];
-        for (int r = 0; r < rows; r++) {
-            for (int c = 0; c < cols; c++) {
-                result[r][c] = data[r][c] + other.data[r][c];
-            }
-        }
-        return new Matrix(result);
+        return combine(other, Double::sum);
     }
 
     public Matrix subtract(Matrix other) {
         requireSameShape(other, "subtract");
-        double[][] result = new double[rows][cols];
-        for (int r = 0; r < rows; r++) {
-            for (int c = 0; c < cols; c++) {
-                result[r][c] = data[r][c] - other.data[r][c];
-            }
-        }
-        return new Matrix(result);
+        return combine(other, (x, y) -> x - y);
     }
 
     public Matrix multiply(double scalar) {
-        double[][] result = new double[rows][cols];
-        for (int r = 0; r < rows; r++) {
-            for (int c = 0; c < cols; c++) {
-                result[r][c] = data[r][c] * scalar;
-            }
-        }
-        return new Matrix(result);
+        return map(v -> v * scalar);
     }
 
     public Matrix multiply(Matrix other) {
@@ -211,7 +195,29 @@ public final class Matrix {
         return rows + "x" + cols;
     }
 
-    private int pivotRow(double[][] a, int col) {
+    /** Applies {@code op} to every element. */
+    private Matrix map(DoubleUnaryOperator op) {
+        double[][] result = new double[rows][cols];
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                result[r][c] = op.applyAsDouble(data[r][c]);
+            }
+        }
+        return new Matrix(result);
+    }
+
+    /** Combines corresponding elements of two same-shape matrices with {@code op}. */
+    private Matrix combine(Matrix other, DoubleBinaryOperator op) {
+        double[][] result = new double[rows][cols];
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                result[r][c] = op.applyAsDouble(data[r][c], other.data[r][c]);
+            }
+        }
+        return new Matrix(result);
+    }
+
+    private static int pivotRow(double[][] a, int col) {
         int best = col;
         for (int r = col + 1; r < a.length; r++) {
             if (Math.abs(a[r][col]) > Math.abs(a[best][col])) {
